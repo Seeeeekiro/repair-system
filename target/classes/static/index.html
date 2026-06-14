@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的报修 · 报修工单台</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<div class="appbar"><div class="appbar__inner">
+  <div class="brand"><span class="brand__logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.7-.7-.7-2.7 2.5-2.4z"/></svg></span><div><div class="brand__name">报修工单台</div><div class="brand__sub">REPAIR DESK</div></div></div>
+  <div class="appbar__right"><span class="userchip" id="who"></span><a class="logout" onclick="logout()">退出</a></div>
+</div></div>
+<div class="container">
+  <div class="page-head"><h1>我的报修</h1><p>提交故障工单，并随时查看处理进度</p></div>
+  <div class="cols">
+    <div class="card">
+      <div class="card__head"><div class="card__title">提交报修</div></div>
+      <div class="field"><label>报修标题</label><input id="title" placeholder="如：水龙头漏水"></div>
+      <div class="field"><label>报修地点</label><input id="location" placeholder="如：3号楼512"></div>
+      <div class="field"><label>故障类别</label><select id="category"><option>水电</option><option>网络</option><option>家具</option><option>其他</option></select></div>
+      <div class="field"><label>故障描述</label><textarea id="description" placeholder="详细说明故障情况"></textarea></div>
+      <button class="btn btn--primary btn--block" onclick="submitRepair()">提交工单</button>
+    </div>
+    <div class="card">
+      <div class="card__head"><div class="card__title">我的工单 <span class="count" id="cnt">0</span></div></div>
+      <div class="tickets" id="list"></div>
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+const me=requireRole("USER"); fillUser(me);
+async function withdraw(id){
+  if(confirm("确定撤销这条报修？")){ await api("/api/repair/"+id,"DELETE"); load(); }
+}
+async function submitRepair(){
+  if(!title.value){ alert("请填写报修标题"); return; }
+  await api("/api/repair","POST",{userId:me.id,title:title.value,location:location.value,category:category.value,description:description.value});
+  title.value=location.value=description.value=""; load();
+}
+function ticketCard(r){
+  const c=statusClass(r.status);
+  return `<div class="ticket ticket--${c}">
+    <div class="ticket__top">
+      <div><h3 class="ticket__title">${esc(r.title)}</h3>
+        <div class="ticket__meta"><span class="tid">${tid(r.id)}</span>
+          <span class="chip">${esc(r.category||'其他')}</span>
+          <span>📍 ${esc(r.location||'-')}</span>
+          ${r.workerName?`<span>🛠 ${esc(r.workerName)}</span>`:''}
+        </div></div>
+      ${statusBadge(r.status)}
+    </div>
+    ${r.description?`<p class="ticket__desc">${esc(r.description)}</p>`:''}
+    ${r.status==='PENDING'?`<div class="ticket__foot"><button class="btn btn--sm" style="color:#b91c1c;border-color:#fecaca;background:#fff" onclick="withdraw(${r.id})">撤销</button></div>`:''}
+    ${(r.status==='DONE'&&r.result)?`<div class="ticket__result"><b>处理结果：</b>${esc(r.result)}</div>`:''}
+  </div>`;
+}
+async function load(){
+  const rows=await api("/api/repair/my/"+me.id);
+  document.getElementById("cnt").textContent=rows.length;
+  document.getElementById("list").innerHTML = rows.length
+    ? rows.map(ticketCard).join("")
+    : '<div class="empty"><div class="empty__icon">🗂️</div>还没有报修单，在左侧提交一个开始吧</div>';
+}
+load();
+</script>
+</body></html>

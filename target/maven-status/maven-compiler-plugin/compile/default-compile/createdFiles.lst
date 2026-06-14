@@ -1,0 +1,10 @@
+com\example\repair\common\Result.class
+com\example\repair\service\RepairService.class
+com\example\repair\controller\RepairController.class
+com\example\repair\entity\Repair.class
+com\example\repair\controller\UserController.class
+com\example\repair\entity\User.class
+com\example\repair\service\UserService.class
+com\example\repair\mapper\RepairMapper.class
+com\example\repair\mapper\UserMapper.class
+com\example\repair\RepairApplication.class

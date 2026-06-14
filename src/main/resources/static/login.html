@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>报修工单台 · 登录</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<div class="auth">
+  <aside class="auth__brand">
+    <div class="auth__logo">
+      <span class="brand__logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.7-.7-.7-2.7 2.5-2.4z"/></svg></span>
+      <div><div class="brand__name" style="color:#fff">报修工单台</div><div class="brand__sub" style="color:#bfe6ee">REPAIR DESK</div></div>
+    </div>
+    <div class="auth__hero">
+      <h1>报修 · 派单 · 维修<br>一条线走完</h1>
+      <p>提交故障、指派师傅、跟进进度——把楼宇与校园的维修工单统一管起来。</p>
+    </div>
+    <div class="auth__steps">
+      <div class="auth__step"><span class="n">1</span><div><b>用户报修</b><span>填写故障，一键提交工单</span></div></div>
+      <div class="auth__step"><span class="n">2</span><div><b>管理员派单</b><span>把工单指派给合适的维修工</span></div></div>
+      <div class="auth__step"><span class="n">3</span><div><b>维修工处理</b><span>接单、处理、回填结果</span></div></div>
+    </div>
+  </aside>
+  <main class="auth__form">
+    <div class="auth__card">
+      <h2 id="formTitle">登录</h2>
+      <p class="sub">欢迎回来，请登录你的账户</p>
+      <div class="tabs">
+        <button class="tab active" id="tabLogin" onclick="switchTab('login')">登录</button>
+        <button class="tab" id="tabReg" onclick="switchTab('reg')">注册</button>
+      </div>
+      <div id="paneLogin">
+        <div class="field"><label>用户名</label><input id="lu" placeholder="admin / worker1 / user1"></div>
+        <div class="field"><label>密码</label><input id="lp" type="password" placeholder="默认 123456"></div>
+        <button class="btn btn--primary btn--block" onclick="doLogin()">登录</button>
+      </div>
+      <div id="paneReg" class="hide">
+        <div class="field"><label>用户名</label><input id="ru" placeholder="设置用户名"></div>
+        <div class="field"><label>密码</label><input id="rp" type="password" placeholder="设置密码"></div>
+        <div class="field"><label>手机号</label><input id="rphone" placeholder="选填"></div>
+        <div class="field"><label>注册角色</label><select id="rrole"><option value="USER">报修用户</option><option value="WORKER">维修工</option></select></div>
+        <button class="btn btn--primary btn--block" onclick="doRegister()">创建账户</button>
+      </div>
+      <div class="hint"><b>演示账号</b>（密码均 123456）：管理员 admin · 维修工 worker1 / worker2 · 用户 user1 / user2</div>
+    </div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+function switchTab(t){
+  const login=t==='login';
+  document.getElementById('paneLogin').classList.toggle('hide',!login);
+  document.getElementById('paneReg').classList.toggle('hide',login);
+  document.getElementById('tabLogin').classList.toggle('active',login);
+  document.getElementById('tabReg').classList.toggle('active',!login);
+  document.getElementById('formTitle').textContent=login?'登录':'注册';
+  document.querySelector('.auth__card .sub').textContent=login?'欢迎回来，请登录你的账户':'创建一个新账户';
+}
+async function doLogin(){
+  const u=await api("/api/user/login","POST",{username:lu.value,password:lp.value});
+  localStorage.setItem("user",JSON.stringify(u));
+  if(u.role==="ADMIN")location.href="admin.html";
+  else if(u.role==="WORKER")location.href="worker.html";
+  else location.href="index.html";
+}
+async function doRegister(){
+  await api("/api/user/register","POST",{username:ru.value,password:rp.value,phone:rphone.value,role:rrole.value});
+  alert("注册成功，请登录"); switchTab('login');
+}
+</script>
+</body></html>

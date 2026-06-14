@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="zh"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>维修工台 · 报修工单台</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<div class="appbar"><div class="appbar__inner">
+  <div class="brand"><span class="brand__logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.7-.7-.7-2.7 2.5-2.4z"/></svg></span><div><div class="brand__name">报修工单台</div><div class="brand__sub">REPAIR DESK</div></div></div>
+  <div class="appbar__right"><span class="userchip" id="who"></span><a class="logout" onclick="logout()">退出</a></div>
+</div></div>
+<div class="container">
+  <div class="page-head"><h1>维修工台</h1><p>处理派给你的工单，完成后回填处理结果</p></div>
+  <div class="card">
+    <div class="card__head"><div class="card__title">派给我的工单 <span class="count" id="cnt">0</span></div></div>
+    <div class="tickets" id="list"></div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  const me=requireRole("WORKER"); fillUser(me);
+  function ticketCard(r){
+    const c=statusClass(r.status);
+    let action='';
+
+    // 核心更新点：在维修工的操作选项里，额外增加“无法维修(退回)”的选择按钮
+    if(r.status==='ASSIGNED') {
+      action=`<button class="btn btn--primary btn--sm" onclick="start(${r.id})">开始处理</button>
+              <button class="btn btn--sm" style="margin-left:6px;color:#b91c1c;border-color:#fecaca;background:#fff" onclick="rejectOrder(${r.id})">无法维修(退回)</button>`;
+    }
+    else if(r.status==='PROCESSING') {
+      action=`<button class="btn btn--primary btn--sm" onclick="finish(${r.id})">填写结果并完成</button>
+              <button class="btn btn--sm" style="margin-left:6px;color:#b91c1c;border-color:#fecaca;background:#fff" onclick="rejectOrder(${r.id})">无法维修(退回)</button>`;
+    }
+
+    return `<div class="ticket ticket--${c}">
+      <div class="ticket__top">
+        <div><h3 class="ticket__title">${esc(r.title)}</h3>
+          <div class="ticket__meta"><span class="tid">${tid(r.id)}</span>
+            <span class="chip">${esc(r.category||'其他')}</span>
+            <span>📍 ${esc(r.location||'-')}</span>
+            <span>👤 ${esc(r.userName)}</span>
+          </div></div>
+        ${statusBadge(r.status)}
+      </div>
+      ${r.description?`<p class="ticket__desc">${esc(r.description)}</p>`:''}
+      ${action?`<div class="ticket__foot">${action}</div>`:''}
+      ${(r.status==='DONE'&&r.result)?`<div class="ticket__result"><b>处理结果：</b>${esc(r.result)}</div>`:''}
+    </div>`;
+  }
+  async function start(id){ await api("/api/repair/"+id+"/start","PUT"); load(); }
+  async function finish(id){
+    const result=prompt("请填写处理说明（维修结果）：");
+    if(result===null) return;
+    await api("/api/repair/"+id+"/complete","PUT",{result}); load();
+  }
+
+  // 新增：维修工点击无法维修时的异步操作逻辑
+  async function rejectOrder(id){
+    if(confirm("确定当前无法维修此单，要将其退回给管理员重新分派吗？")){
+      await api("/api/repair/" + id + "/reject", "PUT");
+      load(); // 重新加载当前维修工的工作台列表
+    }
+  }
+
+  async function load(){
+    const rows=await api("/api/repair/worker/"+me.id);
+    document.getElementById("cnt").textContent=rows.length;
+    document.getElementById("list").innerHTML = rows.length
+      ? rows.map(ticketCard).join("")
+      : '<div class="empty"><div class="empty__icon">✅</div>暂时没有派给我的工单</div>';
+  }
+  load();
+</script>
+</body></html>

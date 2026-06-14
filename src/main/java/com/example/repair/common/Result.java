@@ -1,0 +1,14 @@
+package com.example.repair.common;
+
+import lombok.Data;
+
+/** 统一返回结果，code=200 表示成功。 */
+@Data
+public class Result {
+    private Integer code;
+    private String msg;
+    private Object data;
+    public static Result ok(Object data){ Result r=new Result(); r.setCode(200); r.setMsg("success"); r.setData(data); return r; }
+    public static Result ok(){ return ok(null); }
+    public static Result fail(String msg){ Result r=new Result(); r.setCode(500); r.setMsg(msg); return r; }
+}

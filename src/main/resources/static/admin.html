@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="zh"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理后台 · 报修工单台</title><link rel="stylesheet" href="/css/style.css"></head>
+<body>
+<div class="appbar"><div class="appbar__inner">
+  <div class="brand"><span class="brand__logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.7-.7-.7-2.7 2.5-2.4z"/></svg></span><div><div class="brand__name">报修工单台</div><div class="brand__sub">REPAIR DESK</div></div></div>
+  <div class="appbar__right"><span class="userchip" id="who"></span><a class="logout" onclick="logout()">退出</a></div>
+</div></div>
+<div class="container">
+  <div class="page-head"><h1>管理后台</h1><p>查看全部工单并派单给维修工</p></div>
+  <div class="card">
+    <div class="card__head"><div class="card__title">全部工单 <span class="count" id="cnt">0</span></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>编号</th><th>标题</th><th>报修人</th><th>地点</th><th>状态</th><th>维修工 / 派单</th></tr></thead>
+      <tbody id="list"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card__head"><div class="card__title">全部用户 <span class="count" id="ucnt">0</span></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>手机号</th></tr></thead>
+      <tbody id="users"></tbody></table></div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+<script>
+const me=requireRole("ADMIN"); fillUser(me);
+let workers=[];
+function row(r){
+  let last;
+  if(r.status==='PENDING'){
+    const opts=workers.map(w=>`<option value="${w.id}">${esc(w.username)}</option>`).join("");
+    last=`<select id="w_${r.id}" style="width:auto;display:inline-block;padding:6px 9px;margin-right:6px">${opts}</select>
+          <button class="btn btn--primary btn--sm" onclick="doAssign(${r.id})">派单</button>`;
+  } else {
+    last=`<span style="color:var(--muted)">${r.workerName?esc(r.workerName):'-'}</span>`;
+  }
+  const del = `<button class="btn btn--sm" style="margin-left:6px;color:#b91c1c;border-color:#fecaca;background:#fff" onclick="doDelete(${r.id})">删除</button>`;
+  return `<tr><td class="tid">${tid(r.id)}</td>
+    <td><b style="color:var(--ink)">${esc(r.title)}</b></td>
+    <td>${esc(r.userName)}</td><td>${esc(r.location||'-')}</td>
+    <td>${statusBadge(r.status)}</td><td>${last}${del}</td></tr>`;
+}
+async function doAssign(id){
+  const wid=document.getElementById("w_"+id).value;
+  await api("/api/repair/"+id+"/assign?workerId="+wid,"PUT"); load();
+}
+async function doDelete(id){
+  if(confirm("确定删除该工单？此操作不可恢复")){ await api("/api/repair/"+id,"DELETE"); load(); }
+}
+async function load(){
+  workers=await api("/api/user/workers");
+  const rows=await api("/api/repair/list");
+  document.getElementById("cnt").textContent=rows.length;
+  document.getElementById("list").innerHTML = rows.length
+    ? rows.map(row).join("")
+    : '<tr><td colspan="6"><div class="empty">暂无工单</div></td></tr>';
+}
+async function loadUsers(){
+  const us=await api("/api/user/list");
+  document.getElementById("ucnt").textContent=us.length;
+  document.getElementById("users").innerHTML=us.map(u=>
+    `<tr><td class="tid">${u.id}</td><td><b style="color:var(--ink)">${esc(u.username)}</b></td>
+      <td><span class="rolepill">${roleText(u.role)}</span></td><td>${esc(u.phone||'-')}</td></tr>`).join("");
+}
+load(); loadUsers();
+</script>
+</body></html>
